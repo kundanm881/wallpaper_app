@@ -2,12 +2,12 @@ import 'dart:ui';
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_wallpaper_manager/flutter_wallpaper_manager.dart';
 import 'package:get/get.dart';
 import 'package:wallpaper/database/network/api/app_api.dart';
 import 'package:wallpaper/style/app_style.dart';
 import 'package:wallpaper/style/app_theme.dart';
 import 'package:wallpaper/utils/apputils.dart';
+import 'package:wallpaper/utils/wallpaper_service.dart';
 import 'package:wallpaper/widgets/btns/k_fav_btn.dart';
 
 import '../../controllers/fav_controller/fav_controller.dart';
@@ -70,7 +70,7 @@ class _WallPagerViewState extends State<WallPagerView> {
     setState(() => _isApplying = true);
     try {
       final file = await AppApi2().downloadImage(url: url);
-      final ok = await WallpaperManager.setWallpaperFromFile(
+      final ok = await WallpaperService.setWallpaperFromFile(
         file.path,
         location,
       );
@@ -144,7 +144,7 @@ class _WallPagerViewState extends State<WallPagerView> {
                 subtitle: 'Set as your main background',
                 onTap: () {
                   Navigator.of(ctx).pop();
-                  _applyWallpaper(WallpaperManager.HOME_SCREEN, 'Home screen');
+                  _applyWallpaper(WallpaperService.homeScreen, 'Home screen');
                 },
               ),
               const SizedBox(height: 10),
@@ -154,7 +154,7 @@ class _WallPagerViewState extends State<WallPagerView> {
                 subtitle: 'Show on your locked display',
                 onTap: () {
                   Navigator.of(ctx).pop();
-                  _applyWallpaper(WallpaperManager.LOCK_SCREEN, 'Lock screen');
+                  _applyWallpaper(WallpaperService.lockScreen, 'Lock screen');
                 },
               ),
               const SizedBox(height: 10),
@@ -164,7 +164,7 @@ class _WallPagerViewState extends State<WallPagerView> {
                 subtitle: 'Apply to home and lock screens',
                 onTap: () {
                   Navigator.of(ctx).pop();
-                  _applyWallpaper(WallpaperManager.BOTH_SCREEN, 'both screens');
+                  _applyWallpaper(WallpaperService.bothScreens, 'both screens');
                 },
               ),
             ],
