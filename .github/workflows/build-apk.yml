@@ -7,6 +7,9 @@ on:
   pull_request:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build-apk:
     runs-on: ubuntu-latest
@@ -16,7 +19,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Set up Java 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
@@ -34,9 +37,27 @@ jobs:
       - name: Build release APK
         run: flutter build apk --release
 
-      - name: Upload release APK
+      - name: Upload release APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: walls-app-release-apk
           path: build/app/outputs/flutter-apk/app-release.apk
           retention-days: 30
+
+      - name: Publish APK to GitHub Release
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="latest"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" build/app/outputs/flutter-apk/app-release.apk --clobber
+            gh release edit "$TAG" --target "${{ github.sha }}" \
+              --notes "Latest release APK built automatically from \`${{ github.ref_name }}\` (\`${{ github.sha }}\`)."
+          else
+            gh release create "$TAG" build/app/outputs/flutter-apk/app-release.apk \
+              --prerelease \
+              --target "${{ github.sha }}" \
+              --title "Walls Latest APK" \
+              --notes "Latest release APK built automatically from \`${{ github.ref_name }}\` (\`${{ github.sha }}\`)."
+          fi
