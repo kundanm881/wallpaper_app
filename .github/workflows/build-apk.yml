@@ -52,12 +52,13 @@ jobs:
           TAG="latest"
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" build/app/outputs/flutter-apk/app-release.apk --clobber
-            gh release edit "$TAG" --target "${{ github.sha }}" \
+            gh release edit "$TAG" --prerelease=false --latest --target "${{ github.sha }}" \
+              --title "Walls v1.0.0" \
               --notes "Latest release APK built automatically from \`${{ github.ref_name }}\` (\`${{ github.sha }}\`)."
           else
             gh release create "$TAG" build/app/outputs/flutter-apk/app-release.apk \
-              --prerelease \
+              --latest \
               --target "${{ github.sha }}" \
-              --title "Walls Latest APK" \
+              --title "Walls v1.0.0" \
               --notes "Latest release APK built automatically from \`${{ github.ref_name }}\` (\`${{ github.sha }}\`)."
           fi
