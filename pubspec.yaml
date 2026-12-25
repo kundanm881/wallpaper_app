@@ -39,7 +39,7 @@ dependencies:
   http: ^1.1.0
   dio: ^5.3.2
   intl: ^0.18.1
-  cached_network_image: ^3.2.3
+  cached_network_image: ^3.4.1
   flutter_cache_manager: ^3.3.1
   kd_utils: ^0.1.0+4
   sqflite: ^2.3.0
