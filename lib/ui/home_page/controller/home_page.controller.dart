@@ -1,4 +1,3 @@
-import 'package:flutter/widgets.dart';
 import 'package:get/get.dart';
 import 'package:kd_utils/api_service/api_enum.dart';
 
@@ -7,68 +6,112 @@ import '../../../database/model/images_model.dart';
 import '../../../repo/wallpaper_repo.dart';
 
 class HomePageController extends GetxController {
-  FavController favController = Get.find<FavController>();
+  static const List<String> categories = [
+    'Curated',
+    'Nature',
+    'Minimal',
+    'Abstract',
+    'Dark',
+    'City',
+    'Space',
+    'Ocean',
+  ];
+
+  final FavController favController = Get.find<FavController>();
   ImagesModel? data;
   String? error;
   ApiState apiState = ApiState.loading;
   ApiState? loadMoreState;
   String? loadError;
 
-  updateLike({required Photos photos}) {
-    if (favController.favImages != null) {
-      var ss =
-          favController.favImages!.where((element) => element.id == photos.id);
-      if (ss.isNotEmpty) {
-        photos.liked = true;
-      } else {
-        photos.liked = false;
-      }
-      // print(photos.id);
-      WidgetsBinding.instance.addPostFrameCallback((timeStamp) {
-        update();
-      });
-    }
+  String selectedCategory = 'Curated';
+  String searchQuery = '';
+  bool _isLoadingMore = false;
+
+  bool get isSearching => searchQuery.trim().isNotEmpty;
+
+  Future<void> likeAndDislike({required Photos photos}) async {
+    await favController.toggleFav(photos);
   }
 
-  likeAndDislike({required Photos photos}) async {
-    if (photos.liked == true) {
-      await favController.removeImage(id: photos.id!);
-    } else {
-      await favController.addImage(photos: photos);
-    }
-    updateLike(photos: photos);
+  Future<void> selectCategory(String category) async {
+    if (selectedCategory == category && !isSearching) return;
+    selectedCategory = category;
+    searchQuery = '';
+    await loadImage();
   }
 
-  loadImage() async {
-    await WallPaperRepository.getWallpapersByCurated(nextPage: 1).then((value) {
+  Future<void> search(String query) async {
+    final trimmed = query.trim();
+    searchQuery = trimmed;
+    if (trimmed.isEmpty) {
+      selectedCategory = 'Curated';
+    }
+    await loadImage();
+  }
+
+  Future<void> clearSearch() async {
+    if (searchQuery.isEmpty) return;
+    searchQuery = '';
+    selectedCategory = 'Curated';
+    await loadImage();
+  }
+
+  Future<ImagesModel?> _fetchPage(int page) {
+    if (isSearching) {
+      return WallPaperRepository.getWallPaparsBySearch(
+        query: searchQuery,
+        nextPage: page,
+      );
+    }
+    if (selectedCategory != 'Curated') {
+      return WallPaperRepository.getWallPaparsBySearch(
+        query: selectedCategory.toLowerCase(),
+        nextPage: page,
+      );
+    }
+    return WallPaperRepository.getWallpapersByCurated(nextPage: page);
+  }
+
+  Future<void> loadImage() async {
+    apiState = ApiState.loading;
+    loadMoreState = null;
+    loadError = null;
+    error = null;
+    update();
+
+    await _fetchPage(1).then((value) {
       data = value;
       apiState = ApiState.success;
-    }).onError((error, stackTrace) {
-      this.error = error.toString();
+    }).onError((err, stackTrace) {
+      error = err.toString();
       apiState = ApiState.error;
     });
     update();
   }
 
-  loadMore() async {
-    if (data != null) {
-      loadMoreState = ApiState.loading;
-      update();
+  Future<void> loadMore() async {
+    if (data == null || _isLoadingMore || apiState != ApiState.success) return;
+    if (data!.nextPage == null) return;
 
-      await WallPaperRepository.getWallpapersByCurated(
-              nextPage: data!.page! + 1)
-          .then((value) {
-        if (value != null) {
-          data?.page = value.page;
-          data?.photos!.addAll(value.photos!.toList());
-          data?.nextPage = value.nextPage;
-        }
-        loadMoreState = ApiState.success;
-      }).onError((error, stackTrace) {
-        loadError = error.toString();
-        loadMoreState = ApiState.error;
-      });
-      update();
-    }
+    _isLoadingMore = true;
+    loadMoreState = ApiState.loading;
+    loadError = null;
+    update();
+
+    await _fetchPage((data!.page ?? 1) + 1).then((value) {
+      if (value != null && value.photos != null) {
+        data?.page = value.page;
+        data?.photos?.addAll(value.photos!);
+        data?.nextPage = value.nextPage;
+      }
+      loadMoreState = ApiState.success;
+    }).onError((err, stackTrace) {
+      loadError = err.toString();
+      loadMoreState = ApiState.error;
+    });
+
+    _isLoadingMore = false;
+    update();
   }
 }

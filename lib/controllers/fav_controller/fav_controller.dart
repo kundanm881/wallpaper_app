@@ -4,40 +4,61 @@ import 'package:wallpaper/database/model/my_fav_images.model.dart';
 import 'package:wallpaper/database/sqlite/app_db.dart';
 
 class FavController extends GetxController {
-  late AppDb _db;
+  AppDb? _db;
   List<FavImageModel>? favImages;
 
   FavController() {
     _getAppDb();
   }
 
-  void _getAppDb() async {
+  Future<void> _getAppDb() async {
     _db = await AppDb.init;
     await _getAllImages();
   }
 
-  _getAllImages() async {
-    var img = await _db.getAllFavs();
+  Future<void> _getAllImages() async {
+    final db = _db;
+    if (db == null) return;
+    final img = await db.getAllFavs();
     favImages = _cnv(img);
-    // print(favImages);
     update();
   }
 
-  addImage({required Photos photos}) async {
-    await _db.insertFav(photo: photos);
+  bool isFav(int? id) {
+    if (id == null || favImages == null) return false;
+    return favImages!.any((element) => element.id == id);
+  }
+
+  int get favCount => favImages?.length ?? 0;
+
+  Future<void> toggleFav(Photos photo) async {
+    final id = photo.id;
+    if (id == null) return;
+    if (isFav(id)) {
+      photo.liked = false;
+      await removeImage(id: id);
+    } else {
+      photo.liked = true;
+      await addImage(photos: photo);
+    }
+  }
+
+  Future<void> addImage({required Photos photos}) async {
+    _db ??= await AppDb.init;
+    await _db!.insertFav(photo: photos);
     await _getAllImages();
   }
 
-  removeImage({required int id}) async {
-    await _db.removeFav(id: id);
+  Future<void> removeImage({required int id}) async {
+    _db ??= await AppDb.init;
+    await _db!.removeFav(id: id);
     await _getAllImages();
   }
 
-  List<FavImageModel> _cnv(var images) {
-    List<FavImageModel> faveimg = [];
-    for (var element in images) {
-      final img = FavImageModel.fromJson(element);
-      faveimg.add(img);
+  List<FavImageModel> _cnv(dynamic images) {
+    final List<FavImageModel> faveimg = [];
+    for (final element in images) {
+      faveimg.add(FavImageModel.fromJson(element));
     }
     return faveimg;
   }

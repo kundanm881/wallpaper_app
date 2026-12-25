@@ -5,22 +5,31 @@ import 'home_page.dart';
 
 abstract class HomePageState extends State<HomePage> {
   final pageScaffoldKey = GlobalKey<ScaffoldState>();
+  final TextEditingController searchController = TextEditingController();
+  final ScrollController pageScrollController = ScrollController();
 
   late HomePageController homePageController;
 
-  ScrollController pageScrollController = ScrollController();
-
   @override
   void initState() {
-   
-    homePageController = HomePageController()..loadImage();
-
-    pageScrollController.addListener(() {
-      if (pageScrollController.position.maxScrollExtent ==
-          pageScrollController.offset) {
-        homePageController.loadMore();
-      }
-    });
     super.initState();
+    homePageController = HomePageController()..loadImage();
+    pageScrollController.addListener(_onScroll);
+  }
+
+  void _onScroll() {
+    if (!pageScrollController.hasClients) return;
+    final position = pageScrollController.position;
+    if (position.pixels >= position.maxScrollExtent - 320) {
+      homePageController.loadMore();
+    }
+  }
+
+  @override
+  void dispose() {
+    pageScrollController.removeListener(_onScroll);
+    pageScrollController.dispose();
+    searchController.dispose();
+    super.dispose();
   }
 }

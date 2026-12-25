@@ -7,11 +7,23 @@ import '../database/network/url/app_url.dart';
 class WallPaperRepository {
   static final _api = AppApi();
 
-  static Future<ImagesModel?> getWallPaparsBySearch({String? query}) async {
-
-    return await _api.get(url: AppUrls.search, parems: {"query": query ?? "nature", "per_page": "10"}).then((value) {
+  static Future<ImagesModel?> getWallPaparsBySearch({
+    String? query,
+    int? nextPage,
+  }) async {
+    final page = nextPage ?? 1;
+    return await _api.get(
+      url: AppUrls.search,
+      parems: {
+        "query": query ?? "nature",
+        "page": page.toString(),
+        "per_page": "30",
+      },
+    ).then((value) {
       final result = ImagesModel.fromJson(value);
-      // print(result);
+      if (result.photos == null || result.photos!.isEmpty) {
+        if (page > 1) throw "No more wallpapers";
+      }
       return result;
     }).onError((error, stackTrace) {
       throw error!;
