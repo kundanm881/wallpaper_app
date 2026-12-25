@@ -2,6 +2,12 @@
 
 A modern dark-mode Flutter wallpaper app powered by the **Pexels API**, built with **GetX** and local **SQLite** favorites.
 
+## Preview
+
+<p align="center">
+  <img src="docs/screenshots/home-dark.png" alt="Walls home screen — Dark category" width="280" />
+</p>
+
 ## Download APK
 
 Download the latest Android release APK directly (no login or unzipping needed):
